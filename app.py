@@ -3,7 +3,6 @@ Aplikasi AKA: Perbandingan running time faktorial Iteratif vs Rekursif.
 Topik   : banyaknya kemungkinan urutan penendang adu penalti dari n pemain = n!
 Dataset : FIFA17_official_data.csv (kolom "Name" dan "Club")
 Jalankan: streamlit run app.py
-Mantap
 """
 import os
 import re
