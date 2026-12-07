@@ -23,7 +23,7 @@ KANDIDAT_STACK = (
     32 * 1024 * 1024,   # 32 MB
     16 * 1024 * 1024,   # 16 MB
     8 * 1024 * 1024,    # 8 MB
-    0,                  # ukuran stack default OS7
+    0,                  # ukuran stack default OS
 )
 PILIHAN_ALGO = ["Iteratif", "Rekursif", "Bandingkan keduanya"]
 
