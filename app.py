@@ -20,10 +20,10 @@ NAMA_FILE = "FIFA17_official_data.csv"
 BATAS_N = 10000                     # batas maksimum n
 ULANG = 5                           # jumlah pengulangan untuk rata-rata waktu
 KANDIDAT_STACK = (
-    32 * 1024 * 1024,   # 32 MB
-    16 * 1024 * 1024,   # 16 MB
-    8 * 1024 * 1024,    # 8 MB
-    0,                  # ukuran stack default OS
+    32 * 1024 * 1024,
+    16 * 1024 * 1024,
+    8 * 1024 * 1024,
+    0,
 )
 PILIHAN_ALGO = ["Iteratif", "Rekursif", "Bandingkan keduanya"]
 
