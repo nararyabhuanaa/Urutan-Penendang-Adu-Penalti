@@ -8,7 +8,6 @@ import os
 import re
 import sys
 import time
-import threading
 
 import numpy as np
 import pandas as pd
@@ -19,12 +18,6 @@ import matplotlib.pyplot as plt
 NAMA_FILE = "FIFA17_official_data.csv"
 BATAS_N = 10000                     # batas maksimum n
 ULANG = 5                           # jumlah pengulangan untuk rata-rata waktu
-KANDIDAT_STACK = (
-    32 * 1024 * 1024,
-    16 * 1024 * 1024,
-    8 * 1024 * 1024,
-    0,
-)
 PILIHAN_ALGO = ["Iteratif", "Rekursif", "Bandingkan keduanya"]
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))   # izinkan rekursi sedalam 10.000 level
@@ -62,49 +55,6 @@ def fakt_rekursif(n):
     return n * fakt_rekursif(n - 1)
 
 
-def ukur_rekursif(n, ulang=ULANG):
-    """
-    Jalankan dan ukur fakt_rekursif(n) sebanyak `ulang` kali di thread dengan
-    ukuran stack yang didukung OS agar waktu pembuatan thread tidak ikut terukur.
-    """
-    wadah = {}
-
-    def target():
-        try:
-            total, hasil = 0.0, None
-            for _ in range(ulang):
-                mulai = time.perf_counter()
-                hasil = fakt_rekursif(n)
-                total += time.perf_counter() - mulai
-            wadah["waktu"] = total / ulang
-            wadah["hasil"] = hasil
-        except Exception as e:      # termasuk RecursionError
-            wadah["error"] = e
-
-    t = None
-    for ukuran in KANDIDAT_STACK:
-        stack_lama = None
-        try:
-            stack_lama = threading.stack_size(ukuran)
-            t = threading.Thread(target=target)
-            t.start()
-            break
-        except (ValueError, RuntimeError, MemoryError):
-            t = None
-        finally:
-            if stack_lama is not None:
-                threading.stack_size(stack_lama)   # kembalikan agar thread lain normal
-
-    if t is None:
-        return ukur(fakt_rekursif, n, ulang)
-
-    t.join()
-
-    if "error" in wadah:
-        raise wadah["error"]
-    return wadah["waktu"], wadah["hasil"]
-
-
 # ---------------------------------------------------------------- pengukuran
 def ukur(fungsi, n, ulang=ULANG):
     """Jalankan fungsi(n) sebanyak `ulang` kali; kembalikan (rata-rata detik, hasil)."""
@@ -131,10 +81,10 @@ def jalankan_multi_n(daftar_n, algo):
 
         if algo != "Iteratif":
             try:
-                t_rek, h2 = ukur_rekursif(n)
+                t_rek, h2 = ukur(fakt_rekursif, n)
                 if hasil is None:
                     hasil = h2
-            except (RecursionError, MemoryError, RuntimeError, ValueError) as e:
+            except (RecursionError, MemoryError) as e:
                 gagal.append((n, f"{type(e).__name__}: {e}"))     # jangan crash, lanjut ke n berikutnya
 
         digit = len(str(hasil)) if hasil is not None else None
@@ -143,33 +93,6 @@ def jalankan_multi_n(daftar_n, algo):
         del hasil                   # bebaskan memori bilangan besar
 
     return pd.DataFrame(baris), gagal
-
-
-# ---------------------------------------------------------------- estimasi
-def estimasi_kompleksitas(n_list, waktu_list):
-    """
-    Estimasi dari titik n >= 500:
-    - slope log-log lewat numpy.polyfit(log n, log waktu, 1)
-    - rasio penggandaan t(2n)/t(n) untuk pasangan n yang cocok
-    Return None bila titik kurang dari 2.
-    """
-    data = {int(n): float(t) for n, t in zip(n_list, waktu_list)
-            if n >= 500 and not np.isnan(t) and t > 0}
-    if len(data) < 2:
-        return None
-    ns = sorted(data)
-    slope = np.polyfit(np.log(ns), np.log([data[n] for n in ns]), 1)[0]
-    rasio = [(n, 2 * n, data[2 * n] / data[n]) for n in ns if 2 * n in data]
-    return {"slope": float(slope), "rasio": rasio}
-
-
-def tafsir_slope(slope):
-    """Tafsiran singkat slope log-log."""
-    if slope < 1.3:
-        return "mendekati O(n)"
-    if slope < 1.7:
-        return "di antara O(n) dan O(n²)"
-    return "mendekati O(n²)"
 
 
 # ---------------------------------------------------------------- validasi
@@ -238,22 +161,6 @@ def tampil_grafik(df, algo, skala_log):
     plt.close(fig)
 
 
-def tampil_estimasi(df, algo):
-    """Tampilkan slope log-log, rasio penggandaan, dan catatan teori."""
-    st.subheader("Estimasi kompleksitas (titik n ≥ 500)")
-    kolom = [("Iteratif", "it")] if algo == "Iteratif" else \
-            [("Rekursif", "rek")] if algo == "Rekursif" else \
-            [("Iteratif", "it"), ("Rekursif", "rek")]
-    for nama, k in kolom:
-        hasil = estimasi_kompleksitas(df["n"], df[k])
-        if hasil is None:
-            st.write(f"**{nama}**: butuh minimal 2 titik dengan n ≥ 500 yang berhasil.")
-            continue
-        st.write(f"**{nama}**: slope log-log = {hasil['slope']:.2f} → {tafsir_slope(hasil['slope'])}")
-        for n1, n2, r in hasil["rasio"]:
-            st.write(f"- t({n2}) / t({n1}) = {r:.2f}")
-
-
 def tampil_hasil(h, skala_log):
     """Tampilkan semua keluaran dari hasil yang tersimpan di session_state."""
     df, algo = h["df"], h["algo"]
@@ -270,8 +177,6 @@ def tampil_hasil(h, skala_log):
     tampil_tabel(df, algo, h["gagal"])
     st.subheader("Grafik running time")
     tampil_grafik(df, algo, skala_log)
-    if h["mode"] == "multi":
-        tampil_estimasi(df, algo)
 
 
 # ---------------------------------------------------------------- main
