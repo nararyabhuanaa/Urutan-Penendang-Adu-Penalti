@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 # ---------------------------------------------------------------- konfigurasi
 NAMA_FILE = "FIFA17_official_data.csv"
 BATAS_N = 10000                     # batas maksimum n
-ULANG = 5                           # jumlah pengulangan untuk rata-rata waktu
+ULANG = 10                           # jumlah pengulangan untuk rata-rata waktu
 PILIHAN_ALGO = ["Iteratif", "Rekursif", "Bandingkan keduanya"]
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))   # izinkan rekursi sedalam 10.000 level
