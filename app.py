@@ -4,12 +4,12 @@ Topik   : banyaknya kemungkinan urutan penendang adu penalti dari n pemain = n!
 Dataset : FIFA17_official_data.csv (kolom "Name" dan "Club")
 Jalankan: streamlit run app.py
 """
+import math
 import os
 import re
 import sys
 import time
 
-import numpy as np
 import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
@@ -21,8 +21,6 @@ ULANG = 5                           # jumlah pengulangan untuk rata-rata waktu
 PILIHAN_ALGO = ["Iteratif", "Rekursif", "Bandingkan keduanya"]
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))   # izinkan rekursi sedalam 10.000 level
-if hasattr(sys, "set_int_max_str_digits"):
-    sys.set_int_max_str_digits(0)   # len(str(n!)) tidak dibatasi untuk n besar
 
 
 # ---------------------------------------------------------------- data
@@ -74,7 +72,7 @@ def jalankan_multi_n(daftar_n, algo):
     """
     baris, gagal = [], []
     for n in daftar_n:
-        t_it, t_rek, hasil = np.nan, np.nan, None
+        t_it, t_rek, hasil = None, None, None
 
         if algo != "Rekursif":
             t_it, hasil = ukur(fakt_iteratif, n)
@@ -87,10 +85,9 @@ def jalankan_multi_n(daftar_n, algo):
             except (RecursionError, MemoryError) as e:
                 gagal.append((n, f"{type(e).__name__}: {e}"))     # jangan crash, lanjut ke n berikutnya
 
-        digit = len(str(hasil)) if hasil is not None else None
-        rasio = t_rek / t_it if not (np.isnan(t_it) or np.isnan(t_rek)) and t_it > 0 else np.nan
+        digit = int(math.log10(hasil)) + 1 if hasil is not None else None
+        rasio = t_rek / t_it if t_it and t_rek else None
         baris.append({"n": n, "digit": digit, "it": t_it, "rek": t_rek, "rasio": rasio})
-        del hasil                   # bebaskan memori bilangan besar
 
     return pd.DataFrame(baris), gagal
 
@@ -103,14 +100,16 @@ def parse_daftar_n(teks):
     token = [t for t in re.split(r"[,\s;]+", teks.strip()) if t]
     angka = []
     for t in token:
-        if not re.fullmatch(r"\d+|-\d+", t):
+        try:
+            angka.append(int(t))
+        except ValueError:
             return None, f"'{t}' bukan bilangan bulat."
-        angka.append(int(t))
     if any(n < 1 for n in angka):
         return None, "Semua n harus >= 1."
     lebih = [n for n in angka if n > BATAS_N]
     if lebih:
-        return None, f"n maksimum {BATAS_N:,}. Nilai yang melebihi batas: {lebih}".replace(",", ".")
+        batas_str = f"{BATAS_N:,}".replace(",", ".")
+        return None, f"n maksimum {batas_str}. Nilai yang melebihi batas: {lebih}"
     return sorted(set(angka)), None
 
 
@@ -118,7 +117,7 @@ def parse_daftar_n(teks):
 def tampil_tabel(df, algo, gagal):
     """Tampilkan tabel perbandingan running time (diformat jadi teks)."""
     def fmt(x, kali=1.0, fmt_str="{:.8f}", kosong="-"):
-        return kosong if x is None or pd.isna(x) else fmt_str.format(x * kali)
+        return kosong if pd.isna(x) else fmt_str.format(x * kali)
 
     def kolom_waktu(nama, dijalankan):
         kosong = "gagal" if dijalankan else "-"
@@ -129,7 +128,7 @@ def tampil_tabel(df, algo, gagal):
     rk_s, rk_ms = kolom_waktu("rek", algo != "Iteratif")
     tabel = pd.DataFrame({
         "n": df["n"],
-        "Jumlah digit n!": df["digit"].apply(lambda x: "-" if x is None or pd.isna(x) else str(int(x))),
+        "Jumlah digit n!": df["digit"].apply(lambda x: fmt(x, 1, "{:.0f}")),
         "Iteratif (detik)": it_s, "Iteratif (ms)": it_ms,
         "Rekursif (detik)": rk_s, "Rekursif (ms)": rk_ms,
         "Rasio rekursif/iteratif": df["rasio"].apply(lambda x: fmt(x, 1, "{:.2f}")),
@@ -197,16 +196,11 @@ def main():
             st.stop()
         klub = st.selectbox("Pilih klub", klub_list)
         pemain = ambil_pemain(klub)
-        if not pemain:
-            st.error("Klub tidak ditemukan atau tidak memiliki pemain.")
-            st.stop()
         n = len(pemain)
         st.write(f"Jumlah pemain (n) = **{n}**")
         st.dataframe(pd.DataFrame({"Nama pemain": pemain}), use_container_width=True, hide_index=True)
 
-        if n > BATAS_N:
-            st.error(f"n melebihi batas {BATAS_N}.")
-        elif st.button("Hitung n!"):
+        if st.button("Hitung n!"):
             with st.spinner("Menghitung..."):
                 df, gagal = jalankan_multi_n([n], algo)
             st.session_state["hasil"] = {"mode": "klub", "klub": klub,
