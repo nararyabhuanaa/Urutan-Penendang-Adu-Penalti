@@ -7,13 +7,13 @@ Aplikasi Streamlit sederhana untuk membandingkan *running time* algoritma faktor
 - **Mode Data klub**: memilih klub dari dataset `FIFA17_official_data.csv` untuk melihat daftar pemain dan menghitung `n!` sesuai jumlah pemain di klub tersebut.
 - **Mode Multi-n**: menguji beberapa ukuran input `n` sekaligus (`1` sampai `10.000`).
 - **Pilihan algoritma**: `Iteratif`, `Rekursif`, atau `Bandingkan keduanya`.
-- **Visualisasi & analisis**: tabel perbandingan waktu (detik & ms), grafik *running time* (skala normal atau logaritmik), serta estimasi kompleksitas (*slope* log-log dan rasio penggandaan untuk `n >= 500`).
+- **Visualisasi & perbandingan**: tabel perbandingan waktu (jumlah digit `n!`, waktu dalam detik & ms, serta rasio rekursif/iteratif) dan grafik *running time* (skala linear atau logaritmik pada sumbu X dan Y).
 
 ## Struktur File
 
 - `app.py` — kode utama aplikasi Streamlit.
 - `FIFA17_official_data.csv` — dataset pemain dan klub FIFA 17 (kolom `Name` dan `Club`).
-- `requirements.txt` — daftar dependensi Python (`streamlit`, `pandas`, `numpy`, `matplotlib`).
+- `requirements.txt` — daftar dependensi Python yang dibutuhkan.
 
 ## Cara Menjalankan Secara Lokal
 
